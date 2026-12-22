@@ -1,7 +1,7 @@
-// Zap VSCode extension — Org scaffold (ZapLang-Dev/zap-vscode-extension).
-// LSP features come from `zap lsp` (stdio). Commands shell out to the
-// zap CLI without a shell. Reconcile with the mature custom client in
-// hidecard/zap vscode-extension/ before marketplace publish (see AUDIT).
+// Zepa VSCode extension — Org scaffold (ZepaLang-Dev/zepa-vscode-extension).
+// LSP features come from `zepa lsp` (stdio). Commands shell out to the
+// zepa CLI without a shell. Reconcile with the mature custom client in
+// hidecard/zepa vscode-extension/ before marketplace publish (see AUDIT).
 import * as vscode from "vscode";
 import { spawn } from "child_process";
 import {
@@ -14,13 +14,13 @@ import {
 let client: LanguageClient | undefined;
 let output: vscode.OutputChannel;
 
-function zapPath(): string {
-  return vscode.workspace.getConfiguration("zap").get<string>("path", "zap");
+function zepaPath(): string {
+  return vscode.workspace.getConfiguration("zepa").get<string>("path", "zepa");
 }
 
-function runZap(args: string[], cwd?: string): Promise<{ code: number; stdout: string; stderr: string }> {
+function runZepa(args: string[], cwd?: string): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
-    const child = spawn(zapPath(), args, { cwd, shell: false });
+    const child = spawn(zepaPath(), args, { cwd, shell: false });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d) => (stdout += d.toString()));
@@ -31,75 +31,75 @@ function runZap(args: string[], cwd?: string): Promise<{ code: number; stdout: s
 }
 
 async function startLsp(context: vscode.ExtensionContext): Promise<void> {
-  const cfg = vscode.workspace.getConfiguration("zap");
+  const cfg = vscode.workspace.getConfiguration("zepa");
   if (!cfg.get<boolean>("lsp.enabled", true)) return;
   const serverOptions: ServerOptions = {
-    command: zapPath(),
+    command: zepaPath(),
     args: ["lsp"],
     transport: TransportKind.stdio,
   };
   const clientOptions: LanguageClientOptions = {
-    documentSelector: [{ scheme: "file", language: "zap" }],
+    documentSelector: [{ scheme: "file", language: "zepa" }],
     outputChannel: output,
   };
-  client = new LanguageClient("zap", "Zap Language Server", serverOptions, clientOptions);
+  client = new LanguageClient("zepa", "Zepa Language Server", serverOptions, clientOptions);
   context.subscriptions.push(client);
   try {
     await client.start();
   } catch (err) {
-    output.appendLine(`zap lsp failed to start (${zapPath()}): ${String(err)}`);
-    output.appendLine("Install Zap or set zap.path. Highlighting/snippets still work.");
+    output.appendLine(`zepa lsp failed to start (${zepaPath()}): ${String(err)}`);
+    output.appendLine("Install Zepa or set zepa.path. Highlighting/snippets still work.");
   }
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  output = vscode.window.createOutputChannel("Zap");
+  output = vscode.window.createOutputChannel("Zepa");
   context.subscriptions.push(output);
   await startLsp(context);
 
   context.subscriptions.push(
-    vscode.commands.registerCommand("zap.runFile", async () => {
+    vscode.commands.registerCommand("zepa.runFile", async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) return;
       await editor.document.save();
       const file = editor.document.uri.fsPath;
-      const { code, stdout, stderr } = await runZap(["run", file]);
+      const { code, stdout, stderr } = await runZepa(["run", file]);
       output.show(true);
-      output.appendLine(`$ zap run ${file}`);
+      output.appendLine(`$ zepa run ${file}`);
       if (stdout) output.append(stdout);
       if (stderr) output.append(stderr);
       output.appendLine(`[exit ${code}]`);
     }),
-    vscode.commands.registerCommand("zap.checkWorkspace", async () => {
+    vscode.commands.registerCommand("zepa.checkWorkspace", async () => {
       const folder = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? ".";
-      const { code, stdout, stderr } = await runZap(["check", "--json", folder]);
+      const { code, stdout, stderr } = await runZepa(["check", "--json", folder]);
       output.show(true);
       output.appendLine(stdout || stderr);
       void vscode.window.showInformationMessage(
-        code === 0 ? "Zap check: ok" : "Zap check: problems found (see Zap output)",
+        code === 0 ? "Zepa check: ok" : "Zepa check: problems found (see Zepa output)",
       );
     }),
-    vscode.commands.registerCommand("zap.fmtFile", async () => {
+    vscode.commands.registerCommand("zepa.fmtFile", async () => {
       const editor = vscode.window.activeTextEditor;
       if (!editor) return;
       await editor.document.save();
-      const { code, stderr } = await runZap(["fmt", editor.document.uri.fsPath]);
-      if (code !== 0) void vscode.window.showErrorMessage(`zap fmt failed: ${stderr}`);
+      const { code, stderr } = await runZepa(["fmt", editor.document.uri.fsPath]);
+      if (code !== 0) void vscode.window.showErrorMessage(`zepa fmt failed: ${stderr}`);
     }),
-    vscode.commands.registerCommand("zap.doctor", async () => {
-      const { stdout, stderr } = await runZap(["doctor", "--json"]);
+    vscode.commands.registerCommand("zepa.doctor", async () => {
+      const { stdout, stderr } = await runZepa(["doctor", "--json"]);
       output.show(true);
       output.appendLine(stdout || stderr);
     }),
-    vscode.commands.registerCommand("zap.restartLsp", async () => {
+    vscode.commands.registerCommand("zepa.restartLsp", async () => {
       if (client) await client.stop().catch(() => undefined);
       client = undefined;
       await startLsp(context);
     }),
     vscode.workspace.onDidSaveTextDocument(async (doc) => {
-      if (doc.languageId !== "zap") return;
-      if (!vscode.workspace.getConfiguration("zap").get<boolean>("check.onSave", false)) return;
-      const { code, stdout } = await runZap(["check", "--json", doc.uri.fsPath]);
+      if (doc.languageId !== "zepa") return;
+      if (!vscode.workspace.getConfiguration("zepa").get<boolean>("check.onSave", false)) return;
+      const { code, stdout } = await runZepa(["check", "--json", doc.uri.fsPath]);
       if (code !== 0) {
         output.appendLine(stdout);
         output.show(true);
