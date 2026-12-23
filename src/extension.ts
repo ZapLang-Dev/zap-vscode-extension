@@ -1,7 +1,6 @@
-// Zepa VSCode extension — Org scaffold (ZepaLang-Dev/zepa-vscode-extension).
+// ZepaLang for VS Code — VS Code extension (ZepaLang-Dev/zepa-vscode-extension).
 // LSP features come from `zepa lsp` (stdio). Commands shell out to the
-// zepa CLI without a shell. Reconcile with the mature custom client in
-// hidecard/zepa vscode-extension/ before marketplace publish (see AUDIT).
+// zepa CLI without a shell.
 import * as vscode from "vscode";
 import { spawn } from "child_process";
 import {
@@ -14,8 +13,28 @@ import {
 let client: LanguageClient | undefined;
 let output: vscode.OutputChannel;
 
+// Read a zepa.* setting, falling back to the pre-rename zap.* setting
+// only when the user has not explicitly set the zepa.* one.
+function setting<T>(key: string, fallback: T): T {
+  const cfg = vscode.workspace.getConfiguration("zepa");
+  const inspected = cfg.inspect<T>(key);
+  const explicit =
+    inspected?.workspaceFolderValue ??
+    inspected?.workspaceValue ??
+    inspected?.globalValue;
+  if (explicit !== undefined) return explicit;
+  const legacy = vscode.workspace
+    .getConfiguration("zap")
+    .inspect<T>(key);
+  const legacyValue =
+    legacy?.workspaceFolderValue ??
+    legacy?.workspaceValue ??
+    legacy?.globalValue;
+  return legacyValue ?? cfg.get<T>(key, fallback);
+}
+
 function zepaPath(): string {
-  return vscode.workspace.getConfiguration("zepa").get<string>("path", "zepa");
+  return setting<string>("path", "zepa");
 }
 
 function runZepa(args: string[], cwd?: string): Promise<{ code: number; stdout: string; stderr: string }> {
@@ -31,8 +50,7 @@ function runZepa(args: string[], cwd?: string): Promise<{ code: number; stdout: 
 }
 
 async function startLsp(context: vscode.ExtensionContext): Promise<void> {
-  const cfg = vscode.workspace.getConfiguration("zepa");
-  if (!cfg.get<boolean>("lsp.enabled", true)) return;
+  if (!setting<boolean>("lsp.enabled", true)) return;
   const serverOptions: ServerOptions = {
     command: zepaPath(),
     args: ["lsp"],
@@ -87,9 +105,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (code !== 0) void vscode.window.showErrorMessage(`zepa fmt failed: ${stderr}`);
     }),
     vscode.commands.registerCommand("zepa.doctor", async () => {
-      const { stdout, stderr } = await runZepa(["doctor", "--json"]);
+      const { code, stdout, stderr } = await runZepa(["doctor", "--json"]);
       output.show(true);
-      output.appendLine(stdout || stderr);
+      if (code === 0 && stdout) {
+        output.appendLine(stdout);
+        return;
+      }
+      // Older binaries have no `doctor` command yet — fall back to
+      // version info instead of showing a raw usage error.
+      const version = await runZepa(["--version"]);
+      output.appendLine(`zepa binary: ${zepaPath()}`);
+      output.appendLine((version.stdout || version.stderr || "zepa binary not found").trim());
+      output.appendLine(
+        "Note: `zepa doctor --json` needs a newer Zepa CLI; highlighting, snippets, LSP, run, check, and fmt work without it.",
+      );
+      if (stderr) output.appendLine(stderr.trim());
     }),
     vscode.commands.registerCommand("zepa.restartLsp", async () => {
       if (client) await client.stop().catch(() => undefined);
@@ -98,7 +128,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }),
     vscode.workspace.onDidSaveTextDocument(async (doc) => {
       if (doc.languageId !== "zepa") return;
-      if (!vscode.workspace.getConfiguration("zepa").get<boolean>("check.onSave", false)) return;
+      if (!setting<boolean>("check.onSave", false)) return;
       const { code, stdout } = await runZepa(["check", "--json", doc.uri.fsPath]);
       if (code !== 0) {
         output.appendLine(stdout);
