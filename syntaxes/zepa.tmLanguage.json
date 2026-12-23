@@ -1,1 +1,89 @@
-{"$schema":"https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json","fileTypes":["zp"],"name":"Zepa","patterns":[{"include":"#comments"},{"include":"#strings"},{"include":"#keywords"},{"include":"#numbers"},{"include":"#functions"},{"include":"#types"}],"repository":{"comments":{"patterns":[{"match":"#.*$","name":"comment.line.number-sign.zepa"}]},"functions":{"patterns":[{"match":"(?<=fn\\s)[A-Za-z_]\\w*","name":"entity.name.function.zepa"},{"match":"\\b(say|len|json|from_json|read_text|write_text|assert|starts_with|ends_with|keys|sort|range|append|contains)\\b(?=\\s*\\()","name":"support.function.builtin.zepa"}]},"keywords":{"patterns":[{"match":"\\b(fn|let|return|if|else|for|in|while|break|continue|try|except|raise|class|import|export|and|or|not|true|false|none)\\b","name":"keyword.control.zepa"}]},"numbers":{"patterns":[{"match":"\\b[0-9]+(\\.[0-9]+)?\\b","name":"constant.numeric.zepa"}]},"strings":{"patterns":[{"begin":"\"","end":"\"","name":"string.quoted.double.zepa","patterns":[{"match":"\\\\.","name":"constant.character.escape.zepa"}]}]},"types":{"patterns":[{"match":"\\b(int|float|bool|str|list|map|option|result)\\b","name":"support.type.zepa"}]}},"scopeName":"source.zepa"}
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "fileTypes": [
+    "zp"
+  ],
+  "name": "Zepa",
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#functions"
+    },
+    {
+      "include": "#types"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "match": "#.*$",
+          "name": "comment.line.number-sign.zepa"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "match": "(?<=fn\\s)[A-Za-z_]\\w*",
+          "name": "entity.name.function.zepa"
+        },
+        {
+          "match": "\\b(len|json|from_json|read_text|write_text|assert|starts_with|ends_with|keys|sort|range|append|contains)\\b(?=\\s*\\()",
+          "name": "support.function.builtin.zepa"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "match": "\\b(fn|let|say|return|if|else|for|in|while|break|continue|try|except|raise|class|import|export|and|or|not|true|false|none)\\b",
+          "name": "keyword.control.zepa"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "match": "\\b[0-9]+(\\.[0-9]+)?\\b",
+          "name": "constant.numeric.zepa"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "begin": "\"",
+          "end": "\"",
+          "name": "string.quoted.double.zepa",
+          "patterns": [
+            {
+              "match": "\\\\.",
+              "name": "constant.character.escape.zepa"
+            }
+          ]
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "match": "\\b(int|float|bool|str|list|map|option|result)\\b",
+          "name": "support.type.zepa"
+        }
+      ]
+    }
+  },
+  "scopeName": "source.zepa"
+}
